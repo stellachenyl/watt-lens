@@ -1,9 +1,11 @@
 "use client";
 
 import { useRealtime } from "@/hooks/useRealtime";
+import { useAnimatedValue } from "@/hooks/useAnimatedValue";
+import { useThrottledValue } from "@/hooks/useThrottledValue";
 import { DateRangePicker } from "@/components/ui/DateRangePicker";
 import { Select } from "@/components/ui/Select";
-import { ENERGY_COLORS, ENERGY_LABELS, TICK_INTERVAL_MS } from "@/lib/constants";
+import { ENERGY_COLORS, TICK_INTERVAL_MS } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
 
 const ENERGY_TABS = [
@@ -78,15 +80,7 @@ export function Header() {
       <div className="ml-auto flex items-center gap-5">
         <div className="text-right">
           <p className="font-mono text-[10px] uppercase tracking-wider text-muted">Live Total Draw</p>
-          <p
-            className="font-mono text-lg font-bold tabular-nums text-slate-50"
-            role="status"
-            aria-live="off"
-            aria-label={`Total consumption ${formatNumber(totalRate)} units, updating every ${TICK_INTERVAL_MS / 1000} seconds`}
-          >
-            {formatNumber(totalRate)}
-            <span className="ml-1 text-xs font-normal text-muted">u · every {TICK_INTERVAL_MS / 1000}s</span>
-          </p>
+          <AnimatedTotal totalRate={totalRate} />
         </div>
 
         <div className="hidden text-right lg:block">
@@ -112,7 +106,33 @@ export function Header() {
         </button>
       </div>
 
-      <span className="sr-only">{ENERGY_LABELS.electricity} monitoring active</span>
+      <span className="sr-only">
+        {activeCount > 0
+          ? `${activeCount} active alerts`
+          : "All meters nominal"}
+      </span>
     </header>
+  );
+}
+
+function AnimatedTotal({ totalRate }: { totalRate: number }) {
+  const animated = useAnimatedValue(totalRate);
+  const announced = useThrottledValue(totalRate, 10_000);
+
+  return (
+    <>
+      <p
+        className="font-mono text-lg font-bold tabular-nums text-slate-50"
+        role="status"
+        aria-live="off"
+        aria-label={`Total consumption ${formatNumber(totalRate)} units, updating every ${TICK_INTERVAL_MS / 1000} seconds`}
+      >
+        <span aria-hidden>{formatNumber(animated)}</span>
+        <span className="ml-1 text-xs font-normal text-muted">u · every {TICK_INTERVAL_MS / 1000}s</span>
+      </p>
+      <span role="status" aria-live="polite" className="sr-only">
+        Total plant draw {formatNumber(announced)} units
+      </span>
+    </>
   );
 }

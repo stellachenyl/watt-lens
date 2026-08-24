@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ENERGY_COLORS, ENERGY_LABELS, ENERGY_UNITS, TARIFFS } from "@/lib/constants";
 import type { CostBreakdownItem, EnergyType } from "@/lib/types";
 import { formatCurrency, formatNumber } from "@/lib/format";
@@ -16,6 +16,8 @@ const PERIOD_DIVISOR: Record<Period, number> = { daily: 1, weekly: 7, monthly: 3
 
 export function CostSummary({ items }: CostSummaryProps) {
   const [period, setPeriod] = useState<Period>("daily");
+  const previousCosts = useRef<Map<string, number>>(new Map());
+  const [flashing, setFlashing] = useState<Set<string>>(() => new Set());
 
   const scaled = items.map((item) => {
     const factor = period === "daily" ? 1 : period === "weekly" ? PERIOD_DIVISOR.weekly : PERIOD_DIVISOR.monthly;
@@ -26,6 +28,22 @@ export function CostSummary({ items }: CostSummaryProps) {
       budget: item.budget * factor,
     };
   });
+
+  useEffect(() => {
+    const next = new Set<string>();
+    for (const item of scaled) {
+      const prev = previousCosts.current.get(item.energyType);
+      if (prev !== undefined && prev > 0 && Math.abs(item.cost - prev) / prev > 0.1) {
+        next.add(item.energyType);
+      }
+      previousCosts.current.set(item.energyType, item.cost);
+    }
+    if (next.size > 0) {
+      setFlashing(next);
+      const timer = setTimeout(() => setFlashing(new Set()), 900);
+      return () => clearTimeout(timer);
+    }
+  }, [scaled]);
 
   const totalCost = scaled.reduce((a, i) => a + i.cost, 0);
   const totalBudget = scaled.reduce((a, i) => a + i.budget, 0);
@@ -75,7 +93,9 @@ export function CostSummary({ items }: CostSummaryProps) {
                   <td className="px-3 text-right tabular-nums text-slate-300">
                     {formatNumber(item.consumption)} {ENERGY_UNITS[item.energyType as EnergyType]}
                   </td>
-                  <td className="px-3 text-right tabular-nums font-semibold text-slate-100">{formatCurrency(item.cost)}</td>
+                  <td className={`px-3 text-right tabular-nums font-semibold text-slate-100 ${flashing.has(item.energyType) ? "flash-change" : ""}`}>
+                    {formatCurrency(item.cost)}
+                  </td>
                   <td className="px-3 text-right tabular-nums text-muted">{formatCurrency(item.budget)}</td>
                   <td className={`pl-3 text-right tabular-nums ${over ? "text-critical" : "text-normal"}`}>
                     {over ? "+" : ""}

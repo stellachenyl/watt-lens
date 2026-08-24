@@ -1,6 +1,7 @@
 "use client";
 
-import { ENERGY_COLORS, ENERGY_LABELS, ENERGY_UNITS } from "@/lib/constants";
+import { useAnimatedValue } from "@/hooks/useAnimatedValue";
+import { ENERGY_COLORS, ENERGY_LABELS } from "@/lib/constants";
 
 export interface ConsumptionGaugeProps {
   currentKw: number;
@@ -21,6 +22,7 @@ export function ConsumptionGauge({ currentKw, peakKw, energyType = "electricity"
   const arc = 264;
   const offset = arc * (1 - ratio);
   const typeColor = ENERGY_COLORS[energyType];
+  const animatedKw = useAnimatedValue(currentKw);
 
   return (
     <section
@@ -49,7 +51,7 @@ export function ConsumptionGauge({ currentKw, peakKw, energyType = "electricity"
           style={{ transition: "stroke-dashoffset 1.2s ease, stroke 0.6s ease" }}
         />
         <text x="60" y="58" textAnchor="middle" className="fill-slate-50 font-mono text-[20px] font-bold">
-          {currentKw.toFixed(0)}
+          {animatedKw.toFixed(0)}
         </text>
         <text x="60" y="72" textAnchor="middle" className="font-mono text-[8px]" fill="#94A3B8">
           kW / peak {peakKw}

@@ -66,7 +66,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed bottom-12 right-4 z-50 flex w-80 flex-col gap-2">
         {toasts.map((t) => (
-          <output key={t.id} className={`pointer-events-auto flex gap-3 rounded-md border-l-4 bg-surface p-3 shadow-card ${KIND_STYLES[t.kind]}`}>
+          <output
+            key={t.id}
+            className={`animate-slide-up pointer-events-auto flex gap-3 rounded-md border-l-4 bg-surface p-3 shadow-card ${KIND_STYLES[t.kind]}`}
+          >
             <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${KIND_DOT[t.kind]}`} />
             <div className="min-w-0">
               <p className="text-sm font-medium text-slate-100">{t.title}</p>

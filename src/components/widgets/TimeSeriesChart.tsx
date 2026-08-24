@@ -10,6 +10,7 @@ export interface TimeSeriesChartProps {
   energyType: EnergyType;
   title?: string;
   height?: number;
+  emptyMessage?: string;
 }
 
 const W = 800;
@@ -21,6 +22,7 @@ export function TimeSeriesChart({
   energyType,
   title = "Consumption — Last 24 Hours",
   height = 260,
+  emptyMessage = "Awaiting telemetry stream…",
 }: TimeSeriesChartProps) {
   const color = ENERGY_COLORS[energyType];
   const unit = ENERGY_UNITS[energyType];
@@ -52,7 +54,7 @@ export function TimeSeriesChart({
   const innerH = height - PAD.top - PAD.bottom;
 
   return (
-    <section className="rounded-lg border border-line bg-surface p-4 shadow-card">
+    <section className="animate-fade-in-up rounded-lg border border-line bg-surface p-4 shadow-card">
       <header className="mb-3 flex items-center justify-between">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">{title}</h3>
         <div className="flex items-center gap-4 font-mono text-xs text-muted">
@@ -67,6 +69,7 @@ export function TimeSeriesChart({
         </div>
       </header>
       {path ? (
+        <div>
         <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label={`${ENERGY_LABELS[energyType]} consumption over time with target line`} className="w-full">
           {[0.25, 0.5, 0.75].map((f) => (
             <line
@@ -116,9 +119,38 @@ export function TimeSeriesChart({
             {new Date(minTs).toLocaleTimeString("en-MY", { hour: "2-digit", minute: "2-digit" })}
           </text>
         </svg>
+        <details className="mt-2">
+          <summary className="cursor-pointer font-mono text-xs text-muted hover:text-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+            View data table
+          </summary>
+          <table className="mt-2 w-full font-mono text-xs">
+            <caption className="sr-only">
+              {ENERGY_LABELS[energyType]} consumption readings with target reference
+            </caption>
+            <thead>
+              <tr className="text-left text-muted">
+                <th scope="col" className="py-1 font-normal">Time</th>
+                <th scope="col" className="py-1 text-right font-normal">Value ({unit})</th>
+              </tr>
+            </thead>
+            <tbody className="tabular-nums">
+              {series.map((p) => (
+                <tr key={p.timestamp}>
+                  <td className="py-0.5 text-slate-400">{new Date(p.timestamp).toLocaleString("en-MY", { hour12: false })}</td>
+                  <td className="py-0.5 text-right text-slate-300">{p.value.toFixed(1)}</td>
+                </tr>
+              ))}
+              <tr>
+                <td className="py-0.5 text-normal">Target</td>
+                <td className="py-0.5 text-right text-normal">{targetValue.toFixed(1)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </details>
+        </div>
       ) : (
-        <p className="flex h-40 items-center justify-center font-mono text-sm text-muted">
-          Awaiting telemetry stream…
+        <p role="status" className="flex h-40 items-center justify-center font-mono text-sm text-muted">
+          {emptyMessage}
         </p>
       )}
     </section>

@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useRealtime } from "@/hooks/useRealtime";
+import { AnimatedBar } from "@/components/ui/AnimatedBar";
 import { ENERGY_COLORS, ENERGY_LABELS, ENERGY_UNITS } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
 import type { EnergyType } from "@/lib/types";
@@ -53,13 +54,11 @@ export function TargetVsActual() {
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(pct)}
+                aria-valuetext={`${formatNumber(actual)} of ${formatNumber(target)} ${ENERGY_UNITS[type]} (${pct.toFixed(0)}% of daily target)`}
                 aria-label={`${ENERGY_LABELS[type]}: ${pct.toFixed(0)} percent of daily target`}
                 className="relative h-3 overflow-hidden rounded-full bg-base"
               >
-                <div
-                  className="h-full rounded-full transition-all duration-700"
-                  style={{ width: `${pct}%`, backgroundColor: color }}
-                />
+                <AnimatedBar pct={pct} color={color} />
               </div>
             </li>
           );

@@ -47,6 +47,7 @@ export function makeAnomaly(overrides: Partial<Anomaly> = {}): Anomaly {
     deviationPct: 150,
     estimatedCause: "Idle equipment left running on shift changeover",
     level: "critical",
+    status: "active",
     ...overrides,
   };
 }

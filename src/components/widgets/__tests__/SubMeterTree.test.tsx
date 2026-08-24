@@ -35,12 +35,15 @@ describe("SubMeterTree", () => {
     expect(screen.getByRole("button", { name: /Nested Meter/ })).toBeInTheDocument();
   });
 
-  it("collapses an area and hides its meters", () => {
+  it("collapses an area: aria-expanded flips and children become visually hidden", () => {
     render(
       <SubMeterTree plantName="P" areas={areas} lines={lines} meters={meters} />
     );
-    fireEvent.click(screen.getByRole("button", { name: /Assembly Hall/ }));
-    expect(screen.queryByRole("button", { name: /Standalone Meter/ })).not.toBeInTheDocument();
+    const areaButton = screen.getByRole("button", { name: /Assembly Hall/ });
+    fireEvent.click(areaButton);
+    expect(areaButton.closest("li")?.getAttribute("aria-expanded")).toBe("false");
+    const leaf = screen.getByRole("button", { name: /Standalone Meter/ });
+    expect(leaf.closest("[data-open]")).toHaveAttribute("data-open", "false");
   });
 
   it("reports the selected meter to the parent", () => {

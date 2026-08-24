@@ -32,6 +32,7 @@ export function detectAnomalies(
         deviationPct: Math.round((ratio - 1) * 100),
         estimatedCause: estimateCauseFor(meter.energyType),
         level: ratio > 2 ? "critical" : "above_target",
+        status: "active",
       });
     }
   }

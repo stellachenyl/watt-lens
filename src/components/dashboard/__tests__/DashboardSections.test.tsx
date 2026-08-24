@@ -60,7 +60,7 @@ describe("Dashboard sections against live telemetry", () => {
       let calls = 0;
       vi.spyOn(Math, "random").mockImplementation(() => {
         calls += 1;
-        return calls === 1 ? 0.01 : 0.95;
+        return calls === 2 ? 0.01 : 0.95;
       });
       render(<AnomalyList limit={3} />, { wrapper });
       expect(screen.getByRole("alert")).toBeInTheDocument();

@@ -84,7 +84,7 @@ describe("RealtimeProvider", () => {
     let calls = 0;
     randomSpy.mockImplementation(() => {
       calls += 1;
-      return calls === 1 ? 0.01 : 0.95;
+      return calls === 2 ? 0.01 : 0.95;
     });
 
     act(() => {

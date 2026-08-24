@@ -19,7 +19,15 @@ export function MeterCard({ meter, reading, history }: MeterCardProps) {
   const trendPct = baseline > 0 ? ((reading?.value ?? 0) - baseline) / baseline : 0;
 
   return (
-    <article className="rounded-lg border border-line bg-surface p-4 shadow-card transition-colors hover:border-slate-500">
+    <article
+      className={`rounded-lg border bg-surface p-4 shadow-card transition-colors hover:border-slate-500 ${
+        hasReading && baseline > 0 && (reading!.value / baseline) > 1.5
+          ? "border-critical/60 shadow-glowCritical"
+          : hasReading && baseline > 0 && (reading!.value / baseline) > 1.2
+            ? "border-warning/50 shadow-[0_0_14px_rgba(245,158,11,0.35)]"
+            : "border-line"
+      }`}
+    >
       <header className="mb-3 flex items-start justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-slate-100">{meter.name}</h3>
