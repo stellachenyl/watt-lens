@@ -4,14 +4,21 @@ import { useMemo } from "react";
 import { useRealtime } from "@/hooks/useRealtime";
 import { CostSummary } from "@/components/widgets/CostSummary";
 import { ComparisonTable, type ComparisonRow } from "@/components/widgets/ComparisonTable";
-import { CARBON_FACTORS_KG_PER_UNIT, ENERGY_UNITS } from "@/lib/constants";
+import { ENERGY_UNITS, TARIFFS } from "@/lib/constants";
 import type { CostBreakdownItem, EnergyType } from "@/lib/types";
 
 const DAILY_BUDGETS: Record<EnergyType, number> = {
-  electricity: 4200,
-  gas: 1450,
-  compressed_air: 3100,
-  water: 950,
+  electricity: 38_000,
+  gas: 11_000,
+  compressed_air: 30_000,
+  water: 8_500,
+};
+
+const UNIT_RATES: Record<EnergyType, number> = {
+  electricity: TARIFFS.peakRate,
+  gas: TARIFFS.offPeakRate,
+  compressed_air: 0.12,
+  water: 0.12,
 };
 
 const COMPARISON_ROWS: ComparisonRow[] = [
@@ -23,34 +30,25 @@ const COMPARISON_ROWS: ComparisonRow[] = [
 ];
 
 export default function CostAnalysisPage() {
-  const { readings, meters } = useRealtime();
+  const { todayTotals, meters } = useRealtime();
 
   const items = useMemo<CostBreakdownItem[]>(() => {
     const byType = new Map<EnergyType, number>();
-    readings.forEach((r) => {
-      const meter = meters.find((m) => m.id === r.meterId);
-      if (!meter) return;
-      byType.set(meter.energyType, (byType.get(meter.energyType) ?? 0) + r.value);
-    });
+    for (const meter of meters) {
+      const total = todayTotals.get(meter.id) ?? 0;
+      byType.set(meter.energyType, (byType.get(meter.energyType) ?? 0) + total);
+    }
     return (Object.keys(ENERGY_UNITS) as EnergyType[]).map((type) => {
       const consumption = byType.get(type) ?? 0;
-      const cost =
-        type === "electricity"
-          ? consumption * 0.52
-          : type === "gas"
-            ? consumption * 0.34
-            : consumption * 0.12;
       return {
         energyType: type,
         consumption,
         unit: ENERGY_UNITS[type],
-        cost,
-        budget: DAILY_BUDGETS[type] * (type === "electricity" ? 0.52 : type === "gas" ? 0.34 : 0.12),
+        cost: consumption * UNIT_RATES[type],
+        budget: DAILY_BUDGETS[type] * UNIT_RATES[type],
       };
     });
-  }, [readings, meters]);
-
-  void CARBON_FACTORS_KG_PER_UNIT;
+  }, [todayTotals, meters]);
 
   return (
     <div className="space-y-4">

@@ -7,16 +7,15 @@ import { CARBON_FACTORS_KG_PER_UNIT, ENERGY_COLORS, TARIFFS, TREES_PER_TONNE_CO2
 import type { EnergyType } from "@/lib/types";
 
 export default function CarbonReportPage() {
-  const { readings, meters } = useRealtime();
+  const { todayTotals, meters } = useRealtime();
 
   const report = useMemo(() => {
     let totalKg = 0;
     const byType = new Map<EnergyType, number>();
-    readings.forEach((r) => {
-      const meter = meters.find((m) => m.id === r.meterId);
-      if (!meter) return;
-      byType.set(meter.energyType, (byType.get(meter.energyType) ?? 0) + r.value);
-    });
+    for (const meter of meters) {
+      const total = todayTotals.get(meter.id) ?? 0;
+      byType.set(meter.energyType, (byType.get(meter.energyType) ?? 0) + total);
+    }
     byType.forEach((value, type) => {
       totalKg += value * CARBON_FACTORS_KG_PER_UNIT[type];
     });
@@ -28,7 +27,7 @@ export default function CarbonReportPage() {
         color: ENERGY_COLORS[type],
       })),
     };
-  }, [readings, meters]);
+  }, [todayTotals, meters]);
 
   return (
     <div className="space-y-4">

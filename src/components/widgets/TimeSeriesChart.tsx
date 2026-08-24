@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { ENERGY_COLORS, ENERGY_LABELS, ENERGY_UNITS } from "@/lib/constants";
 import type { EnergyType, HistoryPoint } from "@/lib/types";
 
@@ -24,6 +24,7 @@ export function TimeSeriesChart({
 }: TimeSeriesChartProps) {
   const color = ENERGY_COLORS[energyType];
   const unit = ENERGY_UNITS[energyType];
+  const gradientId = `grad-${useId()}`;
 
   const { path, area, maxVal, minTs, maxTs } = useMemo(() => {
     if (series.length === 0) {
@@ -92,12 +93,12 @@ export function TimeSeriesChart({
             </text>
           ))}
           <defs>
-            <linearGradient id={`grad-${energyType}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={color} stopOpacity="0.35" />
               <stop offset="100%" stopColor={color} stopOpacity="0.02" />
             </linearGradient>
           </defs>
-          <path d={area} fill={`url(#grad-${energyType})`} />
+          <path d={area} fill={`url(#${gradientId})`} />
           <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" />
           <line
             x1={PAD.left}

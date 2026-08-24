@@ -14,6 +14,7 @@ export interface MeterCardProps {
 export function MeterCard({ meter, reading, history }: MeterCardProps) {
   const color = ENERGY_COLORS[meter.energyType];
   const baseline = trailingAverage(history.slice(-24));
+  const hasReading = Boolean(reading);
   const trendUp = (reading?.value ?? 0) > baseline;
   const trendPct = baseline > 0 ? ((reading?.value ?? 0) - baseline) / baseline : 0;
 
@@ -38,27 +39,31 @@ export function MeterCard({ meter, reading, history }: MeterCardProps) {
 
       <div className="flex items-baseline gap-2">
         <span className="font-mono text-2xl font-bold tabular-nums text-slate-50">
-          {(reading?.value ?? 0).toFixed(1)}
+          {hasReading ? reading!.value.toFixed(1) : "—"}
         </span>
         <span className="font-mono text-sm" style={{ color }}>
           {ENERGY_UNITS[meter.energyType]}
         </span>
-        <span className="ml-auto flex items-center gap-1 font-mono text-xs">
-          <span aria-hidden style={{ color: trendUp ? "#EF4444" : "#10B981" }}>
-            {trendUp ? "▲" : "▼"}
+        {hasReading && (
+          <span className="ml-auto flex items-center gap-1 font-mono text-xs">
+            <span aria-hidden style={{ color: trendUp ? "#EF4444" : "#10B981" }}>
+              {trendUp ? "▲" : "▼"}
+            </span>
+            <span style={{ color: trendUp ? "#EF4444" : "#10B981" }}>
+              {trendPct >= 0 ? "+" : ""}
+              {(trendPct * 100).toFixed(1)}%
+            </span>
+            <abbr title="vs 24h average" className="no-underline text-muted">24h avg</abbr>
           </span>
-          <span style={{ color: trendUp ? "#EF4444" : "#10B981" }}>
-            {trendPct >= 0 ? "+" : ""}
-            {(trendPct * 100).toFixed(1)}%
-          </span>
-          <abbr title="vs 24h average" className="no-underline text-muted">24h avg</abbr>
-        </span>
+        )}
       </div>
 
       <footer className="mt-3 flex items-center justify-between border-t border-line pt-2 font-mono text-xs">
         <span className="text-muted">{ENERGY_LABELS[meter.energyType]}</span>
         <span className="text-slate-300">
-          rate {(reading?.rate ?? 0).toFixed(2)} {ENERGY_UNITS[meter.energyType]}/min
+          {hasReading
+            ? `rate ${(reading!.rate ?? 0).toFixed(2)} ${ENERGY_UNITS[meter.energyType]}/min`
+            : "awaiting telemetry"}
         </span>
       </footer>
     </article>

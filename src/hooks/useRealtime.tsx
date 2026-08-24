@@ -2,7 +2,6 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -13,12 +12,13 @@ import {
 import { TICK_INTERVAL_MS } from "@/lib/constants";
 import { detectAnomalies, trailingAverage } from "@/lib/anomaly";
 import { cacheReadings } from "@/lib/idb";
-import { buildMeterTree, generateHistory, generateReading, getAreaName, getLineName } from "@/lib/mockData";
+import { buildMeterTree, generateHistory, generateReading } from "@/lib/mockData";
 import type { Anomaly, Area, EnergyType, HistoryPoint, Line, Meter, Reading } from "@/lib/types";
 
 interface RealtimeState {
   meters: Meter[];
   readings: Map<string, Reading>;
+  todayTotals: Map<string, number>;
   anomalies: Anomaly[];
   lastSync: number;
   totalRate: number;
@@ -38,11 +38,19 @@ interface RealtimeContextValue extends RealtimeState {
 const RealtimeContext = createContext<RealtimeContextValue | null>(null);
 
 const ANOMALY_CHANCE = 0.06;
+const HOUR_MS = 3_600_000;
+
+function startOfToday(now: number): number {
+  const d = new Date(now);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {
   const tree = useMemo(() => buildMeterTree(), []);
   const [history] = useState<Map<string, HistoryPoint[]>>(() => generateHistory(tree.meters));
   const [readings, setReadings] = useState<Map<string, Reading>>(() => new Map());
+  const [todayTotals, setTodayTotals] = useState<Map<string, number>>(() => new Map());
   const [anomalies, setAnomalies] = useState<Anomaly[]>([]);
   const [lastSync, setLastSync] = useState<number>(() => Date.now());
   const [energyFilter, setEnergyFilter] = useState<EnergyType | "all">("all");
@@ -63,6 +71,30 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       }
       setReadings(newReadings);
       setLastSync(Date.now());
+
+      const isFirstTick = tickCount.current === 1;
+      setTodayTotals((prev) => {
+        const next = new Map(prev);
+        if (isFirstTick) {
+          const hoursElapsed = Math.max(
+            (Date.now() - startOfToday(Date.now())) / HOUR_MS,
+            0
+          );
+          for (const meter of tree.meters) {
+            next.set(meter.id, meter.online ? meter.baselineRate * hoursElapsed : 0);
+          }
+        } else {
+          const deltaHours = TICK_INTERVAL_MS / HOUR_MS;
+          next.forEach((total, meterId) => {
+            const reading = newReadings.get(meterId);
+            if (reading) next.set(meterId, total + reading.value * deltaHours);
+          });
+          for (const [meterId, reading] of Array.from(newReadings)) {
+            if (!next.has(meterId)) next.set(meterId, reading.value * deltaHours);
+          }
+        }
+        return next;
+      });
 
       const readingList = Array.from(newReadings.values());
       const detected = detectAnomalies(tree.meters, readingList, history);
@@ -101,6 +133,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       areas: tree.areas,
       lines: tree.lines,
       readings,
+      todayTotals,
       anomalies,
       lastSync,
       totalRate,
@@ -114,6 +147,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     [
       tree,
       readings,
+      todayTotals,
       anomalies,
       lastSync,
       totalRate,
@@ -131,17 +165,4 @@ export function useRealtime(): RealtimeContextValue {
   const ctx = useContext(RealtimeContext);
   if (!ctx) throw new Error("useRealtime must be used within RealtimeProvider");
   return ctx;
-}
-
-export function useMeterReading(meterId: string): Reading | undefined {
-  const { readings } = useRealtime();
-  return readings.get(meterId);
-}
-
-export function useAreaLabel(): (areaId: string) => string {
-  return useCallback(getAreaName, []);
-}
-
-export function useLineLabel(): (lineId: string | null) => string | null {
-  return useCallback(getLineName, []);
 }

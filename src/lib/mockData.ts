@@ -84,15 +84,6 @@ export function buildMeterTree(): { plant: Plant; areas: Area[]; lines: Line[]; 
   return { plant, areas, lines, meters };
 }
 
-export function getAreaName(areaId: string): string {
-  return AREA_DEFS.find((a) => a.id === areaId)?.name ?? areaId;
-}
-
-export function getLineName(lineId: string | null): string | null {
-  if (!lineId) return null;
-  return LINE_DEFS.find((l) => l.id === lineId)?.name ?? lineId;
-}
-
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -139,21 +130,6 @@ export function generateReading(
     value: round(value, 1),
     rate: round(value / 60, 3),
   };
-}
-
-export function estimateCause(meter: Meter): string {
-  switch (meter.energyType) {
-    case "electricity":
-      return meter.lineId === "line-c1"
-        ? "Probable compressor short-cycling — check pressure band settings"
-        : "Possible motor overload or idle equipment left running on shift changeover";
-    case "gas":
-      return "Suspected burner inefficiency or unmodulated firing during low-load period";
-    case "compressed_air":
-      return "Likely downstream leak or pressure regulator failure on distribution header";
-    case "water":
-      return "Probable cooling tower bleed valve stuck open or pipeline leak";
-  }
 }
 
 export function hashString(s: string): number {

@@ -2,27 +2,29 @@
 
 import { useMemo } from "react";
 import { useRealtime } from "@/hooks/useRealtime";
-import { CARBON_FACTORS_KG_PER_UNIT, ENERGY_UNITS, TARIFFS } from "@/lib/constants";
+import { CARBON_FACTORS_KG_PER_UNIT, TARIFFS } from "@/lib/constants";
 import { formatCurrency, formatNumber } from "@/lib/format";
 import type { EnergyType } from "@/lib/types";
 import { round } from "@/lib/mockData";
 
 export function KpiRow() {
-  const { readings, meters } = useRealtime();
+  const { todayTotals, meters } = useRealtime();
 
   const kpis = useMemo(() => {
-    let consumptionByType = new Map<EnergyType, number>();
-    readings.forEach((r) => {
-      const meter = meters.find((m) => m.id === r.meterId);
-      if (!meter) return;
-      const prev = consumptionByType.get(meter.energyType) ?? 0;
-      consumptionByType.set(meter.energyType, prev + r.value);
-    });
+    const consumptionByType = new Map<EnergyType, number>();
+    for (const meter of meters) {
+      const total = todayTotals.get(meter.id) ?? 0;
+      consumptionByType.set(
+        meter.energyType,
+        (consumptionByType.get(meter.energyType) ?? 0) + total
+      );
+    }
 
     const total = Array.from(consumptionByType.values()).reduce((a, b) => a + b, 0);
     const cost =
       (consumptionByType.get("electricity") ?? 0) * TARIFFS.peakRate +
-      (consumptionByType.get("gas") ?? 0) * TARIFFS.offPeakRate;
+      ((consumptionByType.get("gas") ?? 0) + (consumptionByType.get("compressed_air") ?? 0) + (consumptionByType.get("water") ?? 0)) *
+        TARIFFS.offPeakRate;
 
     let carbon = 0;
     consumptionByType.forEach((value, type) => {
@@ -37,9 +39,9 @@ export function KpiRow() {
       cost: round(cost, 2),
       carbon: round(carbon, 1),
       intensity: round(intensity, 3),
-      byType: consumptionByType,
+      streamCount: consumptionByType.size,
     };
-  }, [readings, meters]);
+  }, [todayTotals, meters]);
 
   const cards = [
     {
@@ -47,7 +49,7 @@ export function KpiRow() {
       value: formatNumber(kpis.total),
       unit: "kWh eq.",
       accent: "#F59E0B",
-      note: `${kpis.byType.size} energy streams active`,
+      note: `${kpis.streamCount} energy streams accumulated since midnight`,
     },
     {
       label: "Cost Today",

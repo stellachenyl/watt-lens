@@ -7,24 +7,23 @@ import { formatNumber } from "@/lib/format";
 import type { EnergyType } from "@/lib/types";
 
 const DAILY_TARGETS: Record<EnergyType, number> = {
-  electricity: 4200,
-  gas: 1450,
-  compressed_air: 3100,
-  water: 950,
+  electricity: 38_000,
+  gas: 11_000,
+  compressed_air: 30_000,
+  water: 8_500,
 };
 
 export function TargetVsActual() {
-  const { readings, meters } = useRealtime();
+  const { todayTotals, meters } = useRealtime();
 
   const actuals = useMemo(() => {
     const byType = new Map<EnergyType, number>();
-    readings.forEach((r) => {
-      const meter = meters.find((m) => m.id === r.meterId);
-      if (!meter) return;
-      byType.set(meter.energyType, (byType.get(meter.energyType) ?? 0) + r.value);
-    });
+    for (const meter of meters) {
+      const total = todayTotals.get(meter.id) ?? 0;
+      byType.set(meter.energyType, (byType.get(meter.energyType) ?? 0) + total);
+    }
     return byType;
-  }, [readings, meters]);
+  }, [todayTotals, meters]);
 
   return (
     <section className="rounded-lg border border-line bg-surface p-4 shadow-card" aria-label="Target versus actual consumption">
@@ -33,7 +32,7 @@ export function TargetVsActual() {
         {(Object.keys(ENERGY_LABELS) as EnergyType[]).map((type) => {
           const target = DAILY_TARGETS[type];
           const actual = actuals.get(type) ?? 0;
-          const pct = Math.min((actual / target) * 100, 100);
+          const pct = target > 0 ? Math.min((actual / target) * 100, 100) : 0;
           const over = actual > target;
           const color = over ? "#EF4444" : pct > 85 ? "#F59E0B" : "#10B981";
           return (

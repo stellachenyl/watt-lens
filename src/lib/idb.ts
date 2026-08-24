@@ -1,7 +1,7 @@
 import type { Reading } from "./types";
 
 const DB_NAME = "wattlens-cache";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE = "readings";
 
 function openDb(): Promise<IDBDatabase> {
@@ -13,9 +13,16 @@ function openDb(): Promise<IDBDatabase> {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
+      const tx = request.transaction!;
+      let store: IDBObjectStore;
       if (!db.objectStoreNames.contains(STORE)) {
-        const store = db.createObjectStore(STORE, { keyPath: ["meterId", "timestamp"] });
+        store = db.createObjectStore(STORE, { keyPath: ["meterId", "timestamp"] });
         store.createIndex("meterId", "meterId", { unique: false });
+      } else {
+        store = tx.objectStore(STORE);
+      }
+      if (!store.indexNames.contains("meter_ts")) {
+        store.createIndex("meter_ts", ["meterId", "timestamp"], { unique: false });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -42,9 +49,11 @@ export async function loadReadings(meterId: string, sinceMs: number): Promise<Re
   try {
     const db = await openDb();
     const tx = db.transaction(STORE, "readonly");
-    const index = tx.objectStore(STORE).index("meterId");
+    const index = tx.objectStore(STORE).index("meter_ts");
     const result = await new Promise<Reading[]>((resolve, reject) => {
-      const request = index.getAll(IDBKeyRange.bound([meterId, sinceMs], [meterId, Number.MAX_SAFE_INTEGER]));
+      const request = index.getAll(
+        IDBKeyRange.bound([meterId, sinceMs], [meterId, Number.MAX_SAFE_INTEGER])
+      );
       request.onsuccess = () => resolve(request.result as Reading[]);
       request.onerror = () => reject(request.error);
     });
